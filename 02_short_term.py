@@ -30,14 +30,17 @@ def build_model() -> ChatOpenAI:
 def ask(agent, text: str, thread_id: str) -> list:
     """每一轮只需要传"这一句"，历史由 checkpointer 自动拼回去。"""
     cfg = {"configurable": {"thread_id": thread_id}}
-    result = agent.invoke({"messages": [{"role": "user", "content": text}]}, cfg)
+    result = agent.invoke(
+         {"messages": [{"role": "user", "content": text}]},
+         cfg,
+     )
     return result["messages"]
 
 
 def main() -> None:
     agent = create_agent(build_model(), tools=[], checkpointer=InMemorySaver())
 
-    msgs = ask(agent, "我叫阿牛，记住。", "对话A")
+    msgs = ask(agent, "我叫阿牛，记住。", "对话A")  
     print("A-1：", msgs[-1].content)
     print(f"     状态里累计 {len(msgs)} 条消息")
 
@@ -48,7 +51,6 @@ def main() -> None:
     msgs = ask(agent, "我叫什么名字？", "对话B")
     print("B-1：", msgs[-1].content)
     print(f"     状态里累计 {len(msgs)} 条消息 ← 换线程，从零开始")
-
-
+    
 if __name__ == "__main__":
     main()
