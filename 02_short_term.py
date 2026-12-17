@@ -16,6 +16,7 @@ import os
 from langchain.agents import create_agent
 from langchain_openai import ChatOpenAI
 from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.checkpoint.sqlite import SqliteSaver
 
 
 def build_model() -> ChatOpenAI:
@@ -25,7 +26,6 @@ def build_model() -> ChatOpenAI:
         api_key=os.environ.get("DOUBAO_API_KEY1") or os.environ["DOUBAO_API_KEY"],
         temperature=0,
     )
-
 
 def ask(agent, text: str, thread_id: str) -> list:
     """每一轮只需要传"这一句"，历史由 checkpointer 自动拼回去。"""
@@ -38,19 +38,21 @@ def ask(agent, text: str, thread_id: str) -> list:
 
 
 def main() -> None:
-    agent = create_agent(build_model(), tools=[], checkpointer=InMemorySaver())
+    #agent = create_agent(build_model(), tools=[], checkpointer=InMemorySaver())
+    with SqliteSaver.from_conn_string("checkpoints.db") as checkpointer:
+        agent = create_agent(build_model(), tools=[], checkpointer=checkpointer)
 
-    msgs = ask(agent, "我叫阿牛，记住。", "对话A")  
-    print("A-1：", msgs[-1].content)
-    print(f"     状态里累计 {len(msgs)} 条消息")
+        msgs = ask(agent, "我叫阿牛，记住。", "对话A")  
+        print("A-1：", msgs[-1].content)
+        print(f"     状态里累计 {len(msgs)} 条消息")
 
-    msgs = ask(agent, "我叫什么名字？", "对话A")
-    print("A-2：", msgs[-1].content)
-    print(f"     状态里累计 {len(msgs)} 条消息 ← 变多了，说明它看得到前文")
+        msgs = ask(agent, "我叫什么名字？", "对话A")
+        print("A-2：", msgs[-1].content)
+        print(f"     状态里累计 {len(msgs)} 条消息 ← 变多了，说明它看得到前文")
 
-    msgs = ask(agent, "我叫什么名字？", "对话B")
-    print("B-1：", msgs[-1].content)
-    print(f"     状态里累计 {len(msgs)} 条消息 ← 换线程，从零开始")
-    
+        msgs = ask(agent, "我叫什么名字？", "对话B")
+        print("B-1：", msgs[-1].content)
+        print(f"     状态里累计 {len(msgs)} 条消息 ← 换线程，从零开始")
+
 if __name__ == "__main__":
     main()
